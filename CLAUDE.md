@@ -147,6 +147,13 @@ Heizungs-/Lüftungs-/Solaranlagen, z. B. Vaillant) über den Symcon-eigenen MQTT
   ab ebusd 25.1) reichen bis zur Grenze; `U4L/U4B` wie `ULG` ohne Bereich. Ein Typ außerhalb der
   Tabelle: `getIPSVariableType()` liefert `null`, die Registrierung überspringt das Feld mit einer
   Warnung, `getFieldValues()` still (vorher `TypeError`, der Registrierung und Empfang abbrach).
+- `php tests/check-receive-during-update.php` — ein MQTT-Paket, das während eines Modul-Updates ankommt,
+  wird still verworfen. In diesem Fenster sind die Eigenschaften nicht registriert, der Kernel warnt
+  („Property CircuitName not found“) und liefert aus `ReadPropertyString` `false`; `strtolower(false)`
+  brach `ReceiveData` mit `TypeError` ab (Forum `t/51854/489`, Slummi, 27.11.2026, Store-Update unter
+  Windows). Der Test läuft auf einer eigenen kleinen Attrappe statt auf dem Kernel-Stub, weil der Stub
+  an der Stelle eine Exception wirft und `ReadPropertyString` auf `string` typisiert. Das `@` vor dem
+  Lesen in `ReceiveData` ist Absicht, sonst stünde die Warnung bei jedem Update im Log.
 - **Kernel-Stub:** offizieller `symcon/SymconStubs` als Submodul `tests/stubs`, gepinnt auf
   `bf2950f` (nie `submodule update --remote`; nach dem Klonen `git submodule update --init`).
   `tests/harness.php` bindet das Modul daran (`neueInstanz()`), zeichnet

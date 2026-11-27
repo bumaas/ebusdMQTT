@@ -443,10 +443,13 @@ class ebusdMQTTDevice extends IPSModuleStrict
         }
 
         //wir prüfen, ob CircuitName vorhanden ist
-        $mqttTopicLower = strtolower($this->ReadPropertyString(self::PROP_CIRCUITNAME));
-        if ($mqttTopicLower === '') {
+        // Während eines Modul-Updates sind die Eigenschaften kurz nicht registriert: Der Kernel warnt dann
+        // („Property CircuitName not found“) und liefert false statt eines Textes. Das Paket wird verworfen.
+        $circuitName = @$this->ReadPropertyString(self::PROP_CIRCUITNAME);
+        if (!is_string($circuitName) || $circuitName === '') {
             return '';
         }
+        $mqttTopicLower = strtolower($circuitName);
 
         //wir prüfen, ob buffer korrektes JSON ist
         try {
