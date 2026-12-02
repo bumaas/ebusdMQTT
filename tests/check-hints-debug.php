@@ -104,6 +104,7 @@ $text = $h->RunSelfTest();
 check(str_contains($text, '1 minute'), 'aktive Instanz: nennt das Abfrageintervall');
 $h->responses = [$cfg => $h->responses[$cfg]]; // ebusd antwortet nicht mehr
 $h->RequestAction('timerCheckConnection', '');
+$h->RequestAction('timerCheckConnection', ''); // erst die zweite gescheiterte Prüfung in Folge ist 205
 check(IPS_GetInstance($h->id())['InstanceStatus'] === 205, 'Instanz steht in der Störung (205)');
 $text = $h->RunSelfTest();
 check(!str_contains($text, '1 minute'), 'gestörte Instanz: behauptet keine laufende Abfrage');

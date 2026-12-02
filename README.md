@@ -86,7 +86,7 @@ Erreicht ebusd den MQTT Server in Symcon nicht, zeigt „Lese aktuelle Werte“ 
 
 Ob eine Variable Werte bekommt, zeigt ihre letzte Aktualisierung, die bei jeder Antwort von ebusd vorrückt. Die letzte Änderung bleibt dagegen stehen, solange der Wert gleich bleibt, etwa bei einer abgeschalteten Heizung im Sommer.
 
-Das Modul prüft zudem jede Minute die Verbindung zu ebusd und dessen globales Signal, bei einer Störung zunächst öfter. Jede Störung hat einen eigenen Instanzstatus:
+Das Modul prüft zudem jede Minute die Verbindung zu ebusd und dessen globales Signal, bei einer Störung zunächst öfter. Bleibt dabei eine einzelne Antwort aus, fragt es nach 5 Sekunden noch einmal und meldet Status 205 erst, wenn auch diese Abfrage scheitert. Jede Störung hat einen eigenen Instanzstatus:
 
 | Status | Bedeutung | Was tun |
 |---|---|---|
@@ -120,6 +120,7 @@ Die Stationen der Reihe nach, vom Bus bis zur Variable:
 | Status 206, die Weboberfläche des Adapters zeigt „ebusd connected: no“ | ebusd findet den Adapter nicht | Adresse hinter `-d` in `/etc/default/ebusd` mit dem „ebusd device string“ des Adapters vergleichen, danach `systemctl restart ebusd` |
 | Status 206, der Adapter zeigt „eBUS signal“ nicht als „acquired“ | der Adapter hört den Bus nicht | Verkabelung zum eBUS |
 | Status 205 | ebusd antwortet nicht per HTTP | läuft ebusd (`systemctl status ebusd`)? Ist `--httpport` gesetzt und als Port in der Instanz eingetragen? |
+| Status 205 immer wieder für wenige Sekunden, ebusd läuft durch | der Symcon-Rechner braucht zu lange, um den Hostnamen aufzulösen (Zeitlimit 2 Sekunden) | als Host die IP-Adresse oder den vollen Namen eintragen, etwa `ebusd.fritz.box` statt `ebusd` |
 | „Ermittle Schaltkreis Namen“ bietet das Gerät nicht an | ebusd hat für das Gerät keine Konfiguration geladen | `ebusctl i` nach dem Ende des Scans: steht „loaded“ beim Gerät? |
 | Status 209 | ebusd erreicht den MQTT Server nicht | `grep mqtt /var/log/ebusd.log \| tail` muss `connection established` zeigen; `--mqtthost`, `--mqttport`, `--mqttuser`, `--mqttpass` mit Server Socket und MQTT Server Instanz abgleichen |
 | Eine Variable zeigt eine alte letzte Änderung | der Wert hat sich seitdem nicht geändert, das ist kein Fehler | die letzte Aktualisierung der Variable ansehen, sie rückt bei jeder Antwort von ebusd vor |

@@ -136,7 +136,8 @@ $gesetzt = array_values(array_filter($h->recorded, static fn(array $r): bool => 
 check($gesetzt === [], 'Prüfung ohne Zustandswechsel setzt keinen Timer neu, der Anfrage-Countdown läuft weiter (' . json_encode($gesetzt) . ')');
 $h->responses[STATUS_URL] = null;
 nach($h, 60);
-check(status($h) === 205, 'ebusd fällt in 102 aus: die nächste Prüfung meldet 205 (ist ' . status($h) . ')');
+nach($h, 5); // ein einzelner Aussetzer zählt noch nicht (check-http-aussetzer.php)
+check(status($h) === 205, 'ebusd fällt in 102 aus: die zweite gescheiterte Prüfung meldet 205 (ist ' . status($h) . ')');
 
 echo "uptime bleibt aus:\n";
 $h = instanz();
@@ -215,6 +216,8 @@ $h = instanz();
 uptime($h);
 $h->responses[STATUS_URL] = null;
 nach($h, 200);
+check(status($h) === IS_ACTIVE, 'erste gescheiterte Prüfung nach 200 s Stille: weder 205 noch 209 (ist ' . status($h) . ')');
+nach($h, 5);
 check(status($h) === 205, 'ebusd antwortet nicht per HTTP: 205 statt 209 (ist ' . status($h) . ')');
 $h = instanz();
 uptime($h);

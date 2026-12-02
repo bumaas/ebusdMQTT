@@ -1,0 +1,123 @@
+{
+ "vwzio": {
+  "messages": {   "DateTime": {
+    "name": "DateTime",
+    "passive": false,
+    "write": false,
+    "lastup": 1796203662,
+    "zz": 118,
+    "fields": {
+     "dcfstate": {"value": "valid"},
+     "btime": {"value": "10:27:43"},
+     "bdate": {"value": "02.12.2026"},
+     "temp": {"value": 4.527}
+    }
+   },
+   "ImmersionHeaterCurrentPower": {
+    "name": "ImmersionHeaterCurrentPower",
+    "passive": false,
+    "write": false,
+    "lastup": 1796203467,
+    "zz": 118,
+    "fields": {
+     "value": {"value": 0.0}
+    }
+   },
+   "ImmersionHeaterEnergy": {
+    "name": "ImmersionHeaterEnergy",
+    "passive": false,
+    "write": false,
+    "lastup": 1796203467,
+    "zz": 118,
+    "fields": {
+     "value": {"value": 0}
+    }
+   },
+   "ImmersionHeaterHours": {
+    "name": "ImmersionHeaterHours",
+    "passive": false,
+    "write": false,
+    "lastup": 1796203467,
+    "zz": 118,
+    "fields": {
+     "value": {"value": 0}
+    }
+   },
+   "ImmersionHeaterPowerLimit": {
+    "name": "ImmersionHeaterPowerLimit",
+    "passive": false,
+    "write": false,
+    "lastup": 1796203467,
+    "zz": 118,
+    "fields": {
+     "value": {"value": 9}
+    }
+   },
+   "ImmersionHeaterStarts": {
+    "name": "ImmersionHeaterStarts",
+    "passive": false,
+    "write": false,
+    "lastup": 1796203467,
+    "zz": 118,
+    "fields": {
+     "value": {"value": 1}
+    }
+   },
+   "PrioritySwitchingValveOps": {
+    "name": "PrioritySwitchingValveOps",
+    "passive": false,
+    "write": false,
+    "lastup": 1796203467,
+    "zz": 118,
+    "fields": {
+     "value": {"value": 6}
+    }
+   },
+   "RunDataBackupHeaterPower": {
+    "name": "RunDataBackupHeaterPower",
+    "passive": false,
+    "write": false,
+    "lastup": 1796203468,
+    "zz": 118,
+    "fields": {
+     "value": {"value": 0}
+    }
+   },
+   "TestHwcTemp": {
+    "name": "TestHwcTemp",
+    "passive": false,
+    "write": false,
+    "lastup": 0
+   },
+   "TestOutdoorTemp": {
+    "name": "TestOutdoorTemp",
+    "passive": false,
+    "write": false,
+    "lastup": 0
+   },
+   "TestThreeWayValve": {
+    "name": "TestThreeWayValve",
+    "passive": false,
+    "write": false,
+    "lastup": 0
+   }
+  }
+ },
+ "global": {
+  "version": "26.1.26.1",
+  "updatecheck": "OK, broadcast.csv: different version available, memory.csv: different version available, vaillant/15.700.csv: different version available, vaillant/broadcast.csv: different version available, vaillant/general.csv: different version available, vaillant/scan.csv: different version available",
+  "access": "*",
+  "signal": true,
+  "symbolrate": 23,
+  "maxsymbolrate": 530,
+  "minarbitrationmicros": 2,
+  "maxarbitrationmicros": 6147,
+  "minsymbollatency": 0,
+  "maxsymbollatency": 35,
+  "qq": 49,
+  "reconnects": 0,
+  "masters": 4,
+  "messages": 598,
+  "lastup": 1796203662
+ }
+}

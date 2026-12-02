@@ -321,6 +321,7 @@ foreach ($faelle as $fall => [$fehler, $code, $erwartet]) {
 $h = instanz();
 unset($h->responses[STATUS_URL]);
 $h->RequestAction('timerCheckConnection', '');
+$h->RequestAction('timerCheckConnection', ''); // erst die zweite gescheiterte Prüfung in Folge ist 205
 check(status($h) === 205, 'Gegenprobe 205: Ausgangslage');
 $h->resetRecorded();
 $h->responses[STATUS_URL] = ['global' => ['signal' => 1], '700' => []];

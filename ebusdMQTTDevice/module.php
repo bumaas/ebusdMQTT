@@ -47,12 +47,19 @@ class ebusdMQTTDevice extends IPSModuleStrict
     private const string BUFFER_LAST_MQTT_RECEIVE = 'LastMqttReceive';
     // Ziel, von dem ebusd/global/uptime kam (Topics ohne %name senden kein uptime)
     private const string BUFFER_UPTIME_TARGET = 'MqttUptimeTarget';
+    // gescheiterte HTTP-Prüfungen in Folge, solange sie noch nicht als Störung zählen ('' = keine)
+    private const string BUFFER_HTTP_FAILURES = 'HttpFailures';
 
     // ebusd sendet, solange es mit dem Broker verbunden ist, alle ~15 s ebusd/global/uptime.
     // Längere Stille ist Status 209; ohne uptime erst nach 2 Aktualisierungsintervallen.
     private const int MQTT_SILENCE_LIMIT = 120;
     // Takt der Verbindungsprüfung in 102 (HTTP an ebusd ohne Busverkehr, dazu der MQTT-Rückweg)
     private const int MQTT_WATCH_INTERVAL = 60;
+    // Erst so viele gescheiterte HTTP-Prüfungen in Folge sind Status 205. Nach einer einzelnen
+    // (etwa wenn die Namensauflösung das Zeitlimit reißt) wiederholt sich die Prüfung nach
+    // HTTP_RETRY_SECONDS, Status, Log und Abfrage-Timer bleiben unberührt.
+    private const int HTTP_FAILURES_BEFORE_ERROR = 2;
+    private const int HTTP_RETRY_SECONDS         = 5;
 
     //property names
     private const string PROP_HOST                             = 'Host';
@@ -313,7 +320,7 @@ class ebusdMQTTDevice extends IPSModuleStrict
                 return;
 
             case 'timerCheckConnection':
-                $this->checkConnection();
+                $this->checkConnection(true);
                 return;
 
             case 'timerRefreshAllMessages':
@@ -1213,7 +1220,7 @@ class ebusdMQTTDevice extends IPSModuleStrict
     {
         $this->SetBuffer(self::BUFFER_LAST_MQTT_RECEIVE, (string)$this->now());
         if ($this->GetStatus() === self::STATUS_INST_NO_MQTT_REPLY) {
-            $this->updateInstanceStatus();
+            $this->updateInstanceStatus(true);
         }
     }
 
@@ -1276,9 +1283,14 @@ class ebusdMQTTDevice extends IPSModuleStrict
         );
     }
 
-    private function checkConnection(): void
+    /**
+     * Prüft die Verbindung, setzt den Instanzstatus und stellt beide Timer danach ein.
+     * $tolerateSingleFailure: die zyklische Prüfung übergeht eine einzelne ausgebliebene
+     * HTTP-Antwort; „Übernehmen“ meldet eine falsche Adresse dagegen sofort.
+     */
+    private function checkConnection(bool $tolerateSingleFailure = false): void
     {
-        $this->updateInstanceStatus();
+        $this->updateInstanceStatus($tolerateSingleFailure);
 
         $status = $this->GetStatus();
         if ($this->trace) {
@@ -1307,7 +1319,13 @@ class ebusdMQTTDevice extends IPSModuleStrict
             $this->WriteAttributeInteger(self::ATTR_CHECKCONNECTIONTIMER, $checkConnectionTimer);
         }
 
-        if ($this->trace || $checkConnectionTimer > 0) {
+        // nach einer einzelnen gescheiterten HTTP-Prüfung gleich noch einmal nachsehen
+        $retryPending = $this->GetBuffer(self::BUFFER_HTTP_FAILURES) !== '';
+        if ($retryPending) {
+            $timerSeconds = self::HTTP_RETRY_SECONDS;
+        }
+
+        if ($this->trace || $checkConnectionTimer > 0 || $retryPending) {
             $this->logDebug(__FUNCTION__, sprintf('Next connection check in %s seconds', $timerSeconds));
         }
 
@@ -2077,11 +2095,17 @@ class ebusdMQTTDevice extends IPSModuleStrict
         return null;
     }
 
-    private function updateInstanceStatus(): void
+    private function updateInstanceStatus(bool $tolerateSingleFailure = false): void
     {
         $host        = $this->ReadPropertyString(self::PROP_HOST);
         $port        = (int)$this->ReadPropertyString(self::PROP_PORT);
         $circuitName = strtolower($this->ReadPropertyString(self::PROP_CIRCUITNAME));
+
+        // Die Zählung gescheiterter HTTP-Prüfungen endet mit jedem anderen Ausgang dieser Prüfung
+        $httpFailures = (int)$this->GetBuffer(self::BUFFER_HTTP_FAILURES) + 1;
+        if ($httpFailures > 1) {
+            $this->SetBuffer(self::BUFFER_HTTP_FAILURES, '');
+        }
 
         $propertyError = $this->getPropertyError();
         if ($propertyError !== null) {
@@ -2103,6 +2127,19 @@ class ebusdMQTTDevice extends IPSModuleStrict
         $result = $this->readURL($url);
 
         if ($result === null || !isset($result[self::MODEL_GLOBAL_NAME]['signal'])) {
+            // Im laufenden Betrieb ist eine einzelne ausgebliebene Antwort noch keine Störung:
+            // checkConnection() wiederholt die Prüfung nach HTTP_RETRY_SECONDS
+            if ($tolerateSingleFailure
+                && $httpFailures < self::HTTP_FAILURES_BEFORE_ERROR
+                && in_array($this->GetStatus(), [IS_ACTIVE, self::STATUS_INST_NO_MQTT_REPLY], true)) {
+                $this->SetBuffer(self::BUFFER_HTTP_FAILURES, (string)$httpFailures);
+                $this->logDebug(
+                    __FUNCTION__,
+                    sprintf('No answer from %s (%d of %d), status unchanged', $url, $httpFailures, self::HTTP_FAILURES_BEFORE_ERROR)
+                );
+                return;
+            }
+
             $this->applyStatus(
                 self::STATUS_INST_NOT_REACHABLE,
                 'invalid connection',

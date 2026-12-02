@@ -154,6 +154,16 @@ Heizungs-/Lüftungs-/Solaranlagen, z. B. Vaillant) über den Symcon-eigenen MQTT
   Windows). Der Test läuft auf einer eigenen kleinen Attrappe statt auf dem Kernel-Stub, weil der Stub
   an der Stelle eine Exception wirft und `ReadPropertyString` auf `string` typisiert. Das `@` vor dem
   Lesen in `ReceiveData` ist Absicht, sonst stünde die Warnung bei jedem Update im Log.
+- `php tests/check-http-aussetzer.php` — eine einzelne ausgebliebene HTTP-Antwort in der zyklischen Prüfung
+  ändert weder Status noch Log noch den Abfrage-Timer, die Prüfung wiederholt sich nach 5 s
+  (`HTTP_RETRY_SECONDS`); erst die zweite in Folge ist 205 (`HTTP_FAILURES_BEFORE_ERROR`, Buffer
+  `HttpFailures`). Gilt in 102 und 209, auch für die Prüfung nach einer MQTT-Meldung in 209. „Übernehmen“
+  meldet 205 sofort (`checkConnection()` ohne Argument). Anlass am nuc, 02.12.2026: über 200 Warnungen
+  „ebusd antwortet nicht“ je Tag, jede nach 5 s aufgehoben, weil die Auflösung des Kurznamens gelegentlich
+  über den 2 s `CURLOPT_CONNECTTIMEOUT` lag (curl „Resolving timed out“, 12 von 360 Abfragen; der volle
+  Name mit Domäne löste in 1 ms auf). Jeder Aussetzer hielt zudem das Aktualisierungsintervall an und
+  startete es neu. Fixture `fixtures/data_vwzio_2026-12-02.json` (echte Antwort auf `/data/vwzio`).
+  Tests, die 205 aus dem Betrieb heraus brauchen, lassen den Timer zweimal laufen.
 - **Kernel-Stub:** offizieller `symcon/SymconStubs` als Submodul `tests/stubs`, gepinnt auf
   `bf2950f` (nie `submodule update --remote`; nach dem Klonen `git submodule update --init`).
   `tests/harness.php` bindet das Modul daran (`neueInstanz()`), zeichnet
